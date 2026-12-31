@@ -72,7 +72,7 @@ Nothing yet.
 
 ## [1.1.0] — 2026-12-31
 
-Derived from `aj-boilerplate-fs` v1.1.0 (`e185733`). **The full CI suite now runs on your commit before you open a pull
+Derived from `aj-boilerplate-fs` v1.1.0 (`16e1edf`). **The full CI suite now runs on your commit before you open a pull
 request, and every API build can carry a version.** The agent harness gains working standards, a read-only
 verifier and a tracker agent. No application code you wrote has to change; read *Breaking* and *Upgrade
 steps* before you take it.
@@ -87,8 +87,12 @@ steps* before you take it.
   up in this repository.** `deploy.yml` and `deploy-environment.yml` are unchanged from 1.0.0. The scripts are
   included, and in `aj-boilerplate-fs`, where they are wired, they have never run for real. CI says on every
   run that the guard is not called here.
-- **On Google Cloud the Deploy workflow passes only `api_image`,** while `infra/gcp` also requires the Auth and web
-  images and the Entra and Keycloak settings. Expect the plan to stop until you supply them. This was already so in 1.0.0.
+- **The Google Cloud plan step is broken as shipped, and was in 1.0.0.** `deploy-environment.yml` gives Terraform
+  one image, `api_image`, but `infra/gcp` also requires `auth_image`, `auth_migrate_image`, `web_image`,
+  `entra_authority`, `entra_client_id`, `keycloak_base_url`, `keycloak_realm` and `keycloak_portal_client_id`.
+  None has a default and the step runs with `-input=false`, so `terraform plan` stops with "No value for required
+  variable". This was found by reading, not by running it. To deploy, add a `TF_VAR_` entry for each; the workflow in
+  `aj-boilerplate-fs` shows how.
 
 ### Breaking
 
