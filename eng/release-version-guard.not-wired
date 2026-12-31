@@ -1,0 +1,1 @@
+.github/workflows/deploy.yml: this Deploy workflow is older than the guard and builds no image; eng/verify.sh applies the guard. See docs/ci-gate-and-releases.md.
