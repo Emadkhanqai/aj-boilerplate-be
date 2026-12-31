@@ -163,9 +163,11 @@ deploys the Auth service**; that is the adopting project's work.
 │   ├── keycloak/             the DEV-ONLY realm
 │   ├── gcp/                  Terraform: Cloud Run (API), Cloud SQL, Memorystore, Secret Manager
 │   └── azure/                Bicep: Container Apps (API), Azure SQL, Cache for Redis, Key Vault
-├── scripts/                  generate-openapi.sh (the contract)
+├── eng/                      the CI gate and the version scripts (docs/ci-gate-and-releases.md)
+├── VERSION                   the version, and the only place it is written
+├── scripts/                  generate-openapi.sh (the contract) · promotion-gap.py
 ├── .claude/                  agents, commands, hooks, standards, templates
-└── .github/workflows/        backend-ci · supply-chain · deploy
+└── .github/workflows/        backend-ci · verify · release-tooling · supply-chain · deploy
 ```
 
 ## Common tasks
@@ -200,7 +202,7 @@ contract) are in [README.be.md](README.be.md#the-zero-downtime-rule-expand--migr
 2. Delete the sample `Item` slice (see [CLAUDE.md](CLAUDE.md)); keep the architecture tests.
 3. Pick the auth provider and the cloud (`AUTH_PROVIDER`, `CLOUD_PROVIDER`), and replace the seats and
    permissions with your own.
-4. Replace this README, continue the ADR series at `0013`, and delete the `infra/` tree you do not use.
+4. Replace this README, continue the ADR series at `0014`, and delete the `infra/` tree you do not use.
 
 ## Related repositories
 
@@ -211,6 +213,16 @@ contract) are in [README.be.md](README.be.md#the-zero-downtime-rule-expand--migr
 | [`aj-boilerplate-fe`](https://github.com/Emadkhanqai/aj-boilerplate-fe) | The Angular app and the nginx gateway |
 
 ## CI configuration
+
+**Before you open a pull request, run `eng/verify.sh`.** It runs the full CI on your exact commit and says
+whether it passed. It pushes a temporary branch, so it needs the same approval as a push. See
+[docs/ci-gate-and-releases.md](docs/ci-gate-and-releases.md).
+
+**Promotion by digest and the production release gate are not wired up here.** The scripts are included
+(`infra/gcp/scripts/`), but this Deploy workflow does not call them, and it does not call the version guard:
+`eng/verify.sh` is the only place that refuses a released version. Whatever builds your API image should call
+`eng/release-version-guard.sh` and pass the `RELEASE_*` build arguments
+([how](docs/ci-gate-and-releases.md#2-the-version)).
 
 The workflows in `.github/workflows/` need repository settings that are **not** included.
 Cloud authentication uses GitHub OIDC: there are no long-lived cloud credentials in any workflow,

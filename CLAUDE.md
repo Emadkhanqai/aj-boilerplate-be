@@ -50,8 +50,8 @@ It contains **no business domain**. Two modules ship, and they are not the same 
    the Al Jazeera USP platform) or `usp` (inside USP; you do not deploy it). Replace the seats and
    permissions with your model (`ApplicationRoles`, `Permissions`, the local realm, and the
    frontend's role map in `aj-boilerplate-fe`). See [docs/auth/setup.md](docs/auth/setup.md).
-4. **Docs** — replace `README.md` and continue the ADR series at `0013` (keep ours as
-   `0001`–`0012` history or delete them).
+4. **Docs** — replace `README.md` and continue the ADR series at `0014` (keep ours as
+   `0001`–`0013` history or delete them).
 5. **Infra** — pick your provider, set project/subscription variables, configure a remote
    state backend, and delete the tree you are not using. `infra/` provisions the API, database,
    Redis and secrets; deploying the web container, Auth service and Keycloak is yours.
@@ -67,7 +67,7 @@ It contains **no business domain**. Two modules ship, and they are not the same 
 | AuthZ | Keycloak — roles and permissions live there; the API validates the JWT it mints for this app's client |
 | Gateway | **Not in this repository.** nginx in the web container of `aj-boilerplate-fe` (`AUTH_PROVIDER=embedded`), or USP's shared gateway (`usp`) |
 | Tests | xUnit + Testcontainers-based integration suite |
-| Quality | SonarQube Community Build (free, self-hosted), Gitleaks, CodeQL, `dotnet format`, Prettier-free: `.editorconfig` |
+| Quality | Gitleaks, CodeQL, `dotnet format`, Prettier-free: `.editorconfig`; SonarQube Community Build optional, off by default |
 
 ## Architecture
 
@@ -151,8 +151,14 @@ Prefer the `/new-migration` command — it reviews the generated SQL before anyt
 
 ### Whole-repo gate
 
-`/qa` runs the full local gate (build, format, tests, SonarQube). `/pre-push` runs it and
-reports readiness. Neither pushes.
+Locally, `/qa` runs the fast checks (build, format, unit and architecture tests, audits) and only the slow
+tests the change affects. `/pre-push` runs it and reports readiness. Neither pushes. The full suite runs in CI
+on the exact commit: `eng/verify.sh <sha>` pushes it to a temporary branch and waits for
+`.github/workflows/verify.yml`. That is a push, so it needs approval too.
+
+`VERSION` is the only place the version is written, and `GET /api/v1/version` reports it. **Promotion by digest,
+the production release gate and the version guard before a deployment are not wired into this repository's
+Deploy workflow** ([what applies here](docs/ci-gate-and-releases.md)).
 
 ## The `CLOUD_PROVIDER` switch
 
@@ -245,12 +251,10 @@ integration tests for anything crossing a boundary.
 1. **No secrets in context.** See the rule at the top of this file.
 2. **Never `git push` without explicit human approval**, on any branch, to any remote, every
    time. Committing is fine; pushing is a human decision.
-3. **The quality gate runs before any push is proposed.** Zero new Blocker, Critical, or Major
-   SonarQube findings; ≥80% coverage on new code. Minor and Info may be triaged. The gate
-   targets **SonarQube Community Build** (free, self-hosted): one project, one branch, no
-   branch analysis and no pull-request decoration — never pass `sonar.branch.name`,
-   `sonar.pullrequest.*`, or a `branch`/`pullRequest` MCP argument. See
-   `.claude/standards/sonarqube.md`.
+3. **Two gates, in order.** Fast checks and affected tests pass locally before a push is proposed;
+   the full suite passes in CI on that exact commit before it lands. No red check is pushed past, and
+   a green is quoted only from a gate you have seen fail. SonarQube is optional (`SONAR_GATE=1`, or on
+   request). See `.claude/standards/git-approval-policy.md` and `testing.md`.
 4. **Build with warnings as errors.** A warning is a failure.
 5. **Respect the layer dependency rule.** If a change needs to break it, the design is wrong.
 6. **Migration-based schema changes only.**
@@ -267,6 +271,17 @@ integration tests for anything crossing a boundary.
     the first reply — and if this session is on a costlier model than the work needs, **stop
     and say so** rather than spending it. The `model-routing` hook injects this on every
     prompt; the policy is `.claude/model-routing.md`.
+12. **"Done" means proven end to end.** Each acceptance criterion has its own evidence, taken on the
+    deployed environment by following the criterion's own scenario. Anything less is reported in those
+    words, and the report says what was not checked. See `.claude/standards/done-and-evidence.md`.
+13. **Questions are checked before they are asked.** An independent agent first tries to answer them
+    from the records and the code. A business question is asked in one place, and work that waits for
+    its answer does not go to the shared environment. See `.claude/standards/asking-questions.md`.
+14. **Business rulings live in the repository**, recorded in the same change that implements them. A
+    change to live data is checked independently and confirmed by the named business owner before and
+    after. See `.claude/standards/business-rules.md`.
+15. **Releases are numbered, and production runs the build staging approved.** Never rebuilt. See
+    `.claude/standards/releases.md`.
 
 ## Where to look next
 
@@ -277,7 +292,12 @@ integration tests for anything crossing a boundary.
 | Slash commands | `.claude/commands/` |
 | Hooks and their triggers | `.claude/hooks/` · `.claude/README.md` |
 | Model routing (enforced every prompt) | `.claude/model-routing.md` |
-| The SonarQube gate, Community Build setup | `.claude/standards/sonarqube.md` |
+| Push approval, local checks and the CI run | `.claude/standards/git-approval-policy.md` |
+| Done and evidence · asking questions · business rules | `.claude/standards/done-and-evidence.md` · `asking-questions.md` · `business-rules.md` |
+| The CI gate, versions and releases | [docs/ci-gate-and-releases.md](docs/ci-gate-and-releases.md) · `.claude/standards/releases.md` |
+| Writing docs that stay true · running several agents | `.claude/standards/documentation.md` · `orchestration.md` |
+| Skills: acceptance-criteria gate, tracker agent | `.claude/skills/` |
+| SonarQube (optional), Community Build setup | `.claude/standards/sonarqube.md` |
 | Five-stage workflow and guardrails | [docs/workflow.md](docs/workflow.md) |
 | Definition of Done | [docs/definition-of-done.md](docs/definition-of-done.md) |
 | Day-1 checklist | [docs/onboarding.md](docs/onboarding.md) |
