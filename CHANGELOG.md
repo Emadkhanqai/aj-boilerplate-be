@@ -70,6 +70,76 @@ Nothing yet.
 
 ---
 
+## [1.1.0] — 2026-12-31
+
+Derived from `aj-boilerplate-fs` v1.1.0 (`e185733`). **The full CI suite now runs on your commit before you open a pull
+request, and every API build can carry a version.** The agent harness gains working standards, a read-only
+verifier and a tracker agent. No application code you wrote has to change; read *Breaking* and *Upgrade
+steps* before you take it.
+
+### Known limits
+
+- **The Deploy workflow does not run as shipped.** It stops until you set the repository variable
+  `CLOUD_PROVIDER`. After that, its `migrate` job looks for a finished Backend CI run on the same commit, but
+  the same push starts both. This is how the workflow already was, and it is **not** fixed here. The workaround is in
+  [docs/ci-gate-and-releases.md](docs/ci-gate-and-releases.md#what-still-stops-a-deployment).
+- **Promotion by digest, the production release gate and the version guard before a deployment are not wired
+  up in this repository.** `deploy.yml` and `deploy-environment.yml` are unchanged from 1.0.0. The scripts are
+  included, and in `aj-boilerplate-fs`, where they are wired, they have never run for real. CI says on every
+  run that the guard is not called here.
+- **On Google Cloud the Deploy workflow passes only `api_image`,** while `infra/gcp` also requires the Auth and web
+  images and the Entra and Keycloak settings. Expect the plan to stop until you supply them. This was already so in 1.0.0.
+
+### Breaking
+
+- **The SonarQube gate before a push is off by default.** Set `SONAR_GATE=1` in the environment Claude Code
+  starts with to keep it. *If you ignore this:* pushes go through without an analysis, and the hook says so.
+  By the table above, a changed hook default is a MAJOR change; it ships in a MINOR release because it
+  touches no code of yours and one variable restores it.
+
+### Added
+
+- **`eng/verify.sh` and the `Verify` workflow.** The whole of CI runs on one exact commit, on a temporary
+  branch, before it is proposed. No run at all is a failure. A pull request with exactly the verified
+  content does not run its build and tests again.
+- **`VERSION`**, the only place the version is written, and a guard that refuses another commit under a
+  version that is already tagged.
+- **Version and build** at `GET /api/v1/version`, in the API's start-up log and in the image labels.
+- **Standards** for evidence, questions, business rules, releases, documentation and multi-agent work.
+- **A read-only verifier agent**, and skills for the acceptance-criteria gate, a tracker agent and its
+  progress report. The tracker agent does nothing until you fill in its config.
+- **`scripts/promotion-gap.py`**, which lists what is on one environment and not yet on the next, from a
+  config file you write.
+- **Tests for the hooks and scripts**, run in CI by the new `Release tooling` workflow.
+- [ADR-0013](docs/adr/0013-full-suite-before-landing-and-promotion-by-digest.md) and
+  [docs/ci-gate-and-releases.md](docs/ci-gate-and-releases.md). The next free ADR number is `0014`.
+
+### Changed
+
+- **Affected tests run on your machine; the full suite runs in CI.** Push approval, pull requests and human
+  review stay. `eng/verify.sh` pushes a branch, so it needs the same approval as a push.
+- The pull request checklist matches the [Definition of Done](docs/definition-of-done.md).
+- Sample names, e-mail domains and policy names in tests and mocks are neutral.
+
+### Security
+
+- The harness refuses to read, remove or re-share a stored secret value.
+
+### Fixed
+
+- The SonarQube hook no longer treats a reply without an issue count as zero issues.
+
+### Upgrade steps from 1.0.x
+
+1. Set `VERSION` to **your** product's version. Do not copy this repository's tags.
+2. Decide about `SONAR_GATE` (see *Breaking*).
+3. Take `eng/`, `.github/workflows/` and `.claude/` together: the workflows and the harness call the scripts.
+4. Where you build the API image, call the version guard and pass the `RELEASE_*` build arguments, as in
+   [docs/ci-gate-and-releases.md](docs/ci-gate-and-releases.md#2-the-version). Otherwise the API reports `dev`.
+5. If you use required status checks, add `Already verified?`.
+
+---
+
 ## [1.0.0] — 2026-11-24
 
 **A major release, because sign-in was replaced and configuration keys changed.** Derived from
