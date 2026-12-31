@@ -214,8 +214,9 @@ contract) are in [README.be.md](README.be.md#the-zero-downtime-rule-expand--migr
 
 ## CI configuration
 
-**Before you open a pull request, run `eng/verify.sh`.** It runs the full CI on your exact commit and says
-whether it passed. It pushes a temporary branch, so it needs the same approval as a push. See
+**Before you open a pull request, run `eng/verify.sh`.** It runs the build, test and audit workflows on
+your exact commit and says whether they passed. It does not run `supply-chain.yml`, whose container image scan
+runs on the pull request. It pushes a temporary branch, so it needs the same approval as a push. See
 [docs/ci-gate-and-releases.md](docs/ci-gate-and-releases.md).
 
 **Promotion by digest and the production release gate are not wired up here.** The scripts are included
